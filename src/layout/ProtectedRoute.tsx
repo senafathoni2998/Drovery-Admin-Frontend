@@ -35,7 +35,7 @@ export default function ProtectedRoute() {
   if (user.role === 'USER') {
     return (
       <Box sx={{ height: '100vh', display: 'grid', placeItems: 'center' }}>
-        <Stack spacing={2} alignItems="center">
+        <Stack spacing={2} sx={{ alignItems: 'center' }}>
           <Typography variant="h6">This console is for staff only</Typography>
           <Typography color="text.secondary">
             Your account ({user.email}) does not have operator access.

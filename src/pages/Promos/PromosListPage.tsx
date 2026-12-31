@@ -95,7 +95,7 @@ export default function PromosListPage() {
 
   return (
     <Stack spacing={3}>
-      <Stack direction="row" alignItems="center" justifyContent="space-between">
+      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
         <Typography variant="h4">Promo codes</Typography>
         <Stack direction="row" spacing={1}>
           <Button startIcon={<RefreshIcon />} onClick={refetch} disabled={loading}>

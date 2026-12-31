@@ -71,7 +71,7 @@ export default function UsersListPage() {
     <Stack spacing={3}>
       <Typography variant="h4">Users</Typography>
 
-      <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap">
+      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
         <SearchField
           value={q}
           onChange={setQ}
