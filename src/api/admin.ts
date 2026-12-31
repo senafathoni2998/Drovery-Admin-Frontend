@@ -80,13 +80,7 @@ export const adminApi = {
 // empty registry there is no aircraft to claim.
 export const fleetApi = {
   create: (body: CreateDroneBody) =>
-    apiFetch<AdminDrone>('/admin/drones', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
+    apiFetch<AdminDrone>('/admin/drones', { method: 'POST', body }),
   update: (id: string, body: UpdateDroneBody) =>
-    apiFetch<AdminDrone>(`/admin/drones/${id}`, {
-      method: 'PATCH',
-      body: JSON.stringify(body),
-    }),
+    apiFetch<AdminDrone>(`/admin/drones/${id}`, { method: 'PATCH', body }),
 };
