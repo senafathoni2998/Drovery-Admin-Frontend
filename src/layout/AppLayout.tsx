@@ -50,7 +50,7 @@ export default function AppLayout() {
             Drovery&nbsp;<Box component="span" sx={{ color: 'primary.main' }}>Admin</Box>
           </Typography>
           {user && (
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               {user.name} · {user.role}
             </Typography>
           )}

@@ -221,7 +221,7 @@ export default function FleetListPage() {
                           {d.activeDeliveryId.slice(0, 8)}
                         </Typography>
                       ) : (
-                        <Typography variant="body2" color="text.secondary">
+                        <Typography variant="body2" color="textSecondary">
                           —
                         </Typography>
                       )}

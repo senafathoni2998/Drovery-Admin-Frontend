@@ -37,7 +37,7 @@ export default function ProtectedRoute() {
       <Box sx={{ height: '100vh', display: 'grid', placeItems: 'center' }}>
         <Stack spacing={2} sx={{ alignItems: 'center' }}>
           <Typography variant="h6">This console is for staff only</Typography>
-          <Typography color="text.secondary">
+          <Typography color="textSecondary">
             Your account ({user.email}) does not have operator access.
           </Typography>
           <Button variant="outlined" onClick={() => dispatch(logout())}>

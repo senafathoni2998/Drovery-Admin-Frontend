@@ -24,7 +24,7 @@ function StatCard({ label, value }: { label: string; value: string }) {
   return (
     <Card>
       <CardContent>
-        <Typography variant="overline" color="text.secondary">
+        <Typography variant="overline" color="textSecondary">
           {label}
         </Typography>
         <Typography variant="h4">{value}</Typography>

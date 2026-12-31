@@ -8,7 +8,7 @@ export default function NotFoundPage() {
         <Typography variant="h3" sx={{ fontWeight: 700 }}>
           404
         </Typography>
-        <Typography color="text.secondary">
+        <Typography color="textSecondary">
           That page doesn&apos;t exist.
         </Typography>
         <Button component={RouterLink} to="/" variant="contained">

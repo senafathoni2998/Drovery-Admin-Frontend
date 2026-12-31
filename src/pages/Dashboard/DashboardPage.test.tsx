@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import DashboardPage from './DashboardPage';
 import * as fx from '../../test/fixtures';
 import { authedAdmin, renderWithProviders } from '../../test/renderWithProviders';
+import { theme } from '../../theme/theme';
 
 // The api client is the single chokepoint — useApi('/admin/overview') goes through apiFetch.
 vi.mock('../../api/client', () => ({
@@ -48,6 +49,16 @@ describe('DashboardPage', () => {
 
     // Spinner is gone once data is present.
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+  });
+
+  it('draws a stat label in the secondary text colour, so the value stands out', async () => {
+    mockFetch.mockResolvedValue(fx.overview());
+
+    renderWithProviders(<DashboardPage />, { preloadedState: authedAdmin() });
+
+    expect(await screen.findByText('Open tickets')).toHaveStyle({
+      color: theme.palette.text.secondary,
+    });
   });
 
   it('shows an error alert with a Retry action when the fetch rejects', async () => {
