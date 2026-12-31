@@ -211,7 +211,7 @@ export default function SupportTicketDetailPage() {
         </FormControl>
       </Stack>
 
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         {ticket.user.email} · opened {new Date(ticket.createdAt).toLocaleString()}
       </Typography>
 
@@ -225,7 +225,7 @@ export default function SupportTicketDetailPage() {
                 <MessageBubble key={m.id} m={m} customerName={ticket.user.name} />
               ))
             ) : (
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" color="textSecondary">
                 No messages in this thread.
               </Typography>
             )}
@@ -236,7 +236,7 @@ export default function SupportTicketDetailPage() {
       <Card>
         <CardContent>
           {closed ? (
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               This ticket is closed. Set it to another status above to reply.
             </Typography>
           ) : (

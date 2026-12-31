@@ -46,7 +46,7 @@ const fmt = (d: string | null | undefined): string =>
 function Field({ label, value }: { label: string; value: ReactNode }) {
   return (
     <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, py: 0.5 }}>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         {label}
       </Typography>
       <Typography variant="body2" sx={{ textAlign: 'right', wordBreak: 'break-word' }}>
@@ -243,7 +243,7 @@ export default function DeliveryDetailPage() {
               <Field label="Email" value={d.user.email} />
             </>
           ) : (
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               (no user relation)
             </Typography>
           )}
@@ -378,7 +378,7 @@ export default function DeliveryDetailPage() {
             Issue drone command
           </Button>
         </Stack>
-        <Typography variant="caption" color="text.secondary" sx={{ mt: 1.5, display: 'block' }}>
+        <Typography variant="caption" color="textSecondary" sx={{ mt: 1.5, display: 'block' }}>
           Actions are gated by the delivery's status; the server makes the final call.
         </Typography>
       </SectionCard>
@@ -424,7 +424,7 @@ export default function DeliveryDetailPage() {
           </Table>
         ) : (
           !commandsError && (
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               No commands issued.
             </Typography>
           )

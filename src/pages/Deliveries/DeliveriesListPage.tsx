@@ -128,7 +128,7 @@ export default function DeliveriesListPage() {
                     {d.user ? (
                       <>
                         <Typography variant="body2">{d.user.name}</Typography>
-                        <Typography variant="caption" color="text.secondary">
+                        <Typography variant="caption" color="textSecondary">
                           {d.user.email}
                         </Typography>
                       </>

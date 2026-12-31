@@ -38,7 +38,7 @@ export default function LoginPage() {
           <Typography variant="h5" sx={{ fontWeight: 700, mb: 0.5 }}>
             Drovery Admin
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+          <Typography variant="body2" color="textSecondary" sx={{ mb: 3 }}>
             Operator &amp; support console
           </Typography>
 

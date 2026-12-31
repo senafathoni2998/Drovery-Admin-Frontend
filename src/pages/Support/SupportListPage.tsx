@@ -115,7 +115,7 @@ export default function SupportListPage() {
                 >
                   <TableCell>
                     <Typography variant="body2">{t.user.name}</Typography>
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography variant="caption" color="textSecondary">
                       {t.user.email}
                     </Typography>
                   </TableCell>

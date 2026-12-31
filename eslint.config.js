@@ -33,6 +33,16 @@ export default [
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
+      // MUI 9 no longer resolves theme paths in the `color` prop, and neither TypeScript nor
+      // the console says so: the text just falls back to the default colour.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "JSXAttribute[name.name='color'] Literal[value=/^text\\./]",
+          message:
+            'MUI ignores this value. Use color="textSecondary" or sx={{ color: \'text.secondary\' }}.',
+        },
+      ],
     },
   },
   {
