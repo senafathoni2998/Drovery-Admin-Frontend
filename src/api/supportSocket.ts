@@ -199,7 +199,7 @@ export function openSupportSocket(opts: OpenSupportOptions): SupportConnection {
 
   const connect = async () => {
     if (closedFlag) return;
-    let token: string | null = null;
+    let token: string | null;
     try {
       token = await Promise.resolve(readToken());
     } catch {

@@ -126,7 +126,7 @@ export default function FleetListPage() {
 
   return (
     <Stack spacing={3}>
-      <Stack direction="row" alignItems="center" spacing={2}>
+      <Stack direction="row" sx={{ alignItems: 'center' }} spacing={2}>
         <Typography variant="h4">Fleet</Typography>
         <Box sx={{ flexGrow: 1 }} />
         <Button startIcon={<RefreshIcon />} onClick={refetch} disabled={loading}>
@@ -144,7 +144,7 @@ export default function FleetListPage() {
         </Button>
       </Stack>
 
-      <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap">
+      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
         <SearchField value={q} onChange={setQ} placeholder="Serial or model" />
         <FormControl size="small" sx={{ minWidth: 200 }}>
           <InputLabel id="drone-status">Status</InputLabel>
@@ -217,7 +217,7 @@ export default function FleetListPage() {
                     <TableCell align="right">{d.batteryPercent}%</TableCell>
                     <TableCell>
                       {d.activeDeliveryId ? (
-                        <Typography variant="body2" fontFamily="monospace">
+                        <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
                           {d.activeDeliveryId.slice(0, 8)}
                         </Typography>
                       ) : (

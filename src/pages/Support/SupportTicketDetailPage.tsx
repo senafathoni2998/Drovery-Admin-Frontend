@@ -166,7 +166,7 @@ export default function SupportTicketDetailPage() {
 
   return (
     <Stack spacing={3}>
-      <Stack direction="row" alignItems="center" spacing={2} flexWrap="wrap" useFlexGap>
+      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
         <Button
           startIcon={<ArrowBackIcon />}
           onClick={() => navigate('/support')}

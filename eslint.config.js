@@ -36,6 +36,13 @@ export default [
     },
   },
   {
+    // The route table exports a router object, not components; its lazy() page bindings are
+    // module-private. eslint-plugin-react-refresh 0.5 started reporting such locals — but this
+    // module is never fast-refreshed in isolation (edits trigger a full reload either way).
+    files: ['src/router/router.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
+  {
     files: [
       '**/*.{test,spec}.{ts,tsx}',
       'src/setupTests.ts',

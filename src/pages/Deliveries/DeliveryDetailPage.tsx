@@ -194,7 +194,7 @@ export default function DeliveryDetailPage() {
 
   return (
     <Stack spacing={3}>
-      <Stack direction="row" alignItems="center" spacing={2}>
+      <Stack direction="row" sx={{ alignItems: 'center' }} spacing={2}>
         <Button
           startIcon={<ArrowBackIcon />}
           onClick={() => navigate('/deliveries')}
@@ -346,7 +346,7 @@ export default function DeliveryDetailPage() {
       </Box>
 
       <SectionCard title="Operator actions">
-        <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap>
+        <Stack direction="row" spacing={1.5} sx={{ flexWrap: 'wrap' }} useFlexGap>
           <Button
             variant="outlined"
             color="error"
