@@ -102,10 +102,35 @@ describe('FleetListPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /^register$/i }));
 
     const [, init] = mockFetch.mock.calls[0];
-    expect(JSON.parse(String((init as { body?: unknown }).body))).toMatchObject({
+    // The object itself: apiFetch is what turns it into JSON.
+    expect(init?.body).toMatchObject({
       serial: 'DRV-002',
       maxPayloadKg: 3,
       rangeKm: 20,
+    });
+  });
+
+  it('grounds an aircraft and returns it to service', async () => {
+    mockFetch.mockResolvedValue(page([drone()]));
+    renderWithProviders(<FleetListPage />, { preloadedState: authedAdmin() });
+
+    const ground = await screen.findByRole('button', { name: 'Ground' });
+    mockFetch.mockResolvedValue(page([drone({ airworthy: false })]));
+    fireEvent.click(ground);
+
+    const restore = await screen.findByRole('button', { name: 'Return to service' });
+    expect(mockFetch).toHaveBeenCalledWith('/admin/drones/dr-1', {
+      method: 'PATCH',
+      body: { airworthy: false },
+    });
+
+    mockFetch.mockResolvedValue(page([drone()]));
+    fireEvent.click(restore);
+
+    expect(await screen.findByRole('button', { name: 'Ground' })).toBeInTheDocument();
+    expect(mockFetch).toHaveBeenCalledWith('/admin/drones/dr-1', {
+      method: 'PATCH',
+      body: { airworthy: true },
     });
   });
 });

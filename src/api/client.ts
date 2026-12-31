@@ -19,7 +19,11 @@ export function setUnauthorizedHandler(fn: () => void): void {
 
 export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
-  body?: unknown;
+  /**
+   * Sent as JSON. Typed as an object so that a body which is JSON already does not compile:
+   * it would be encoded twice, and the server refuses that.
+   */
+  body?: object;
   query?: Record<string, string | number | boolean | undefined>;
 }
 
