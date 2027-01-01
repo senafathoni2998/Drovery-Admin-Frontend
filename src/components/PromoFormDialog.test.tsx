@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 
 import { emptyPromoForm, promoToForm } from '../features/promos/promoForm';
 import type { PromoFormState } from '../features/promos/promoForm';
@@ -98,6 +98,19 @@ describe('PromoFormDialog', () => {
     expect(
       screen.getByRole('button', { name: /Create promo/i }),
     ).toBeDisabled();
+  });
+
+  it.each([
+    ['Value', 'discountValue'],
+    ['Min order total', 'minOrderTotal'],
+    ['Max discount', 'maxDiscount'],
+    ['Max redemptions', 'maxRedemptions'],
+  ])('passes on what was typed in "%s", even when it is not a number', (label, key) => {
+    // A browser's own number field reports "7,5" as 75 or as nothing, and nothing means no limit.
+    renderDialog();
+    fireEvent.change(screen.getByLabelText(label), { target: { value: '7,5' } });
+
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ [key]: '7,5' }));
   });
 
   it('in edit mode: Code field is disabled and an "Active" switch is present', () => {

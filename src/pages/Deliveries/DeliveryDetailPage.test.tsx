@@ -152,3 +152,53 @@ describe('DeliveryDetailPage — operator-action gating', () => {
     expect(abortOption).not.toHaveAttribute('aria-disabled', 'true');
   });
 });
+
+describe('DeliveryDetailPage — refund', () => {
+  // The delivery in the fixture was charged $12.
+  async function openRefund() {
+    mockDelivery(fx.delivery());
+    renderDetail();
+    fireEvent.click(await screen.findByRole('button', { name: 'Refund' }));
+    const dialog = await screen.findByRole('dialog');
+    return {
+      amount: within(dialog).getByLabelText('Amount (USD)'),
+      confirm: within(dialog).getByRole('button', { name: 'Refund' }),
+    };
+  }
+
+  it.each([
+    ['4,5', 4.5],
+    ['4.50', 4.5],
+  ])('refunds what was typed: %s', async (typed, value) => {
+    const { amount, confirm } = await openRefund();
+    fireEvent.change(amount, { target: { value: typed } });
+    fireEvent.click(confirm);
+
+    expect(mockFetch).toHaveBeenCalledWith('/admin/deliveries/d1/refund', {
+      method: 'POST',
+      body: { amount: value },
+    });
+  });
+
+  it('names the amount of a full refund too', async () => {
+    // The server refunds the full price without one too, so nobody would notice it missing.
+    const { confirm } = await openRefund();
+    fireEvent.click(confirm);
+
+    expect(mockFetch).toHaveBeenCalledWith('/admin/deliveries/d1/refund', {
+      method: 'POST',
+      body: { amount: 12 },
+    });
+  });
+
+  it.each(['', '-', 'abc', '1.000', '0', '12,01'])(
+    'cannot be confirmed with %j as the amount',
+    async (typed) => {
+      const { amount, confirm } = await openRefund();
+      fireEvent.change(amount, { target: { value: typed } });
+
+      expect(confirm).toBeDisabled();
+      expect(amount).toBeInvalid();
+    },
+  );
+});

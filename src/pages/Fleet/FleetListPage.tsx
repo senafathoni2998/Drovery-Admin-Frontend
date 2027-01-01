@@ -29,6 +29,7 @@ import type { SelectChangeEvent } from '@mui/material';
 import type { ChangeEvent } from 'react';
 import { useState } from 'react';
 
+import NumberField from '../../components/NumberField';
 import PageLoader from '../../components/PageLoader';
 import SearchField from '../../components/SearchField';
 import { fleetApi } from '../../api/admin';
@@ -39,6 +40,7 @@ import type { AdminDrone } from '../../models/admin';
 import type { Paginated } from '../../models/api';
 import type { DroneStatus } from '../../models/enums';
 import { DRONE_STATUSES } from '../../models/enums';
+import { parseNumber } from '../../utils/parseNumber';
 
 const LIMIT = 20;
 
@@ -88,24 +90,27 @@ export default function FleetListPage() {
       setForm((f) => ({ ...f, [k]: e.target.value })),
   });
 
-  const canSubmit =
-    form.serial.trim() !== '' &&
-    form.model.trim() !== '' &&
-    Number(form.maxPayloadKg) > 0 &&
-    Number(form.rangeKm) > 0 &&
-    form.homeBaseLat !== '' &&
-    form.homeBaseLng !== '';
+  const serial = form.serial.trim();
+  const model = form.model.trim();
+  const maxPayloadKg = parseNumber(form.maxPayloadKg);
+  const rangeKm = parseNumber(form.rangeKm);
+  const homeBaseLat = parseNumber(form.homeBaseLat);
+  const homeBaseLng = parseNumber(form.homeBaseLng);
+  // Null until the form holds a complete aircraft.
+  const aircraft =
+    serial &&
+    model &&
+    maxPayloadKg !== null &&
+    maxPayloadKg > 0 &&
+    rangeKm !== null &&
+    rangeKm > 0 &&
+    homeBaseLat !== null &&
+    homeBaseLng !== null
+      ? { serial, model, maxPayloadKg, rangeKm, homeBaseLat, homeBaseLng }
+      : null;
 
   const onCreate = async () => {
-    const ok = await createM.run({
-      serial: form.serial.trim(),
-      model: form.model.trim(),
-      maxPayloadKg: Number(form.maxPayloadKg),
-      rangeKm: Number(form.rangeKm),
-      homeBaseLat: Number(form.homeBaseLat),
-      homeBaseLng: Number(form.homeBaseLng),
-    });
-    if (ok) {
+    if (aircraft && (await createM.run(aircraft))) {
       setAdding(false);
       setForm(EMPTY_FORM);
       refetch();
@@ -265,17 +270,15 @@ export default function FleetListPage() {
             />
             <TextField label="Model" size="small" {...field('model')} />
             <Stack direction="row" spacing={2}>
-              <TextField
+              <NumberField
                 label="Max payload (kg)"
-                type="number"
                 size="small"
                 fullWidth
                 helperText="Dispatch refuses any package heavier than this."
                 {...field('maxPayloadKg')}
               />
-              <TextField
+              <NumberField
                 label="Range (km)"
-                type="number"
                 size="small"
                 fullWidth
                 helperText="Still-air range at full charge. Dispatch spends only part of it: it derates for state of charge and payload, holds a reserve back, and must fit the whole out-and-back trip."
@@ -283,16 +286,16 @@ export default function FleetListPage() {
               />
             </Stack>
             <Stack direction="row" spacing={2}>
-              <TextField
+              <NumberField
                 label="Home base latitude"
-                type="number"
+                signed
                 size="small"
                 fullWidth
                 {...field('homeBaseLat')}
               />
-              <TextField
+              <NumberField
                 label="Home base longitude"
-                type="number"
+                signed
                 size="small"
                 fullWidth
                 {...field('homeBaseLng')}
@@ -305,7 +308,7 @@ export default function FleetListPage() {
           <Button
             variant="contained"
             onClick={onCreate}
-            disabled={!canSubmit || createM.loading}
+            disabled={!aircraft || createM.loading}
           >
             Register
           </Button>

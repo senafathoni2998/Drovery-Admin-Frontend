@@ -60,6 +60,30 @@ describe('validatePromoForm', () => {
     expect(e.maxRedemptions).toBeDefined();
     expect(e.endsAt).toBeDefined();
   });
+
+  it.each(['abc', '1.000', '1,234.50'])(
+    'does not take %j for a limit that was left out',
+    (typed) => {
+      const e = validatePromoForm(
+        {
+          ...emptyPromoForm(),
+          code: 'X',
+          discountType: 'FIXED',
+          discountValue: typed,
+          minOrderTotal: typed,
+          maxDiscount: typed,
+          maxRedemptions: typed,
+        },
+        'create',
+      );
+      expect(Object.keys(e).sort()).toEqual([
+        'discountValue',
+        'maxDiscount',
+        'maxRedemptions',
+        'minOrderTotal',
+      ]);
+    },
+  );
 });
 
 describe('buildCreateBody', () => {
@@ -83,6 +107,22 @@ describe('buildCreateBody', () => {
     expect(body.minOrderTotal).toBeUndefined();
     expect(body.startsAt).toBeUndefined();
     expect(body.description).toBeUndefined();
+  });
+
+  it('reads a comma as the decimal separator', () => {
+    const body = buildCreateBody({
+      ...emptyPromoForm(),
+      code: 'X',
+      discountType: 'FIXED',
+      discountValue: '12,5',
+      minOrderTotal: '10,5',
+      maxDiscount: '7,5',
+    });
+    expect(body).toMatchObject({
+      discountValue: 12.5,
+      minOrderTotal: 10.5,
+      maxDiscount: 7.5,
+    });
   });
 
   it('ISO-encodes a provided datetime-local value', () => {
@@ -128,6 +168,20 @@ describe('buildUpdateBody', () => {
       maxDiscount: 5,
       maxRedemptions: 1000,
       active: true,
+    });
+  });
+
+  it('reads a comma as the decimal separator', () => {
+    const body = buildUpdateBody({
+      ...promoToForm(samplePromo),
+      discountValue: '12,5',
+      minOrderTotal: '10,5',
+      maxDiscount: '7,5',
+    });
+    expect(body).toMatchObject({
+      discountValue: 12.5,
+      minOrderTotal: 10.5,
+      maxDiscount: 7.5,
     });
   });
 

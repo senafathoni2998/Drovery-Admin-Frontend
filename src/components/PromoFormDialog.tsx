@@ -19,6 +19,7 @@ import {
 import type { PromoFormState } from '../features/promos/promoForm';
 import { validatePromoForm } from '../features/promos/promoForm';
 import type { PromoDiscountType } from '../models/enums';
+import NumberField from './NumberField';
 
 interface PromoFormDialogProps {
   open: boolean;
@@ -88,9 +89,9 @@ export default function PromoFormDialog({
                 <MenuItem value="FIXED">Fixed</MenuItem>
               </Select>
             </FormControl>
-            <TextField
+            <NumberField
               label="Value"
-              type="number"
+              decimals={2}
               value={form.discountValue}
               onChange={(e) => set('discountValue', e.target.value)}
               error={!!errors.discountValue}
@@ -105,18 +106,18 @@ export default function PromoFormDialog({
             />
           </Stack>
           <Stack direction="row" spacing={2}>
-            <TextField
+            <NumberField
               label="Min order total"
-              type="number"
+              decimals={2}
               value={form.minOrderTotal}
               onChange={(e) => set('minOrderTotal', e.target.value)}
               error={!!errors.minOrderTotal}
               helperText={errors.minOrderTotal ?? 'Optional · 0 = no minimum'}
               fullWidth
             />
-            <TextField
+            <NumberField
               label="Max discount"
-              type="number"
+              decimals={2}
               value={form.maxDiscount}
               onChange={(e) => set('maxDiscount', e.target.value)}
               error={!!errors.maxDiscount}
@@ -146,9 +147,9 @@ export default function PromoFormDialog({
               fullWidth
             />
           </Stack>
-          <TextField
+          <NumberField
             label="Max redemptions"
-            type="number"
+            decimals={0}
             value={form.maxRedemptions}
             onChange={(e) => set('maxRedemptions', e.target.value)}
             error={!!errors.maxRedemptions}

@@ -42,6 +42,11 @@ export default [
           message:
             'MUI ignores this value. Use color="textSecondary" or sx={{ color: \'text.secondary\' }}.',
         },
+        {
+          selector: "JSXAttribute[name.name='type'] Literal[value='number']",
+          message:
+            'The browser changes or drops what it cannot read, without an error. Use NumberField.',
+        },
       ],
     },
   },
