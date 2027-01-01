@@ -4,6 +4,7 @@ import type {
   UpdatePromoBody,
 } from '../../models/admin';
 import type { PromoDiscountType } from '../../models/enums';
+import { parseNumber } from '../../utils/parseNumber';
 
 // All numeric/date fields are strings while editing (TextField values); parsed on submit.
 export interface PromoFormState {
@@ -63,8 +64,9 @@ export function promoToForm(p: PromoResponse): PromoFormState {
   };
 }
 
-// `num` returns NaN for blank or non-numeric, so callers can distinguish "absent".
-const num = (s: string): number => (s.trim() === '' ? NaN : Number(s));
+// `num` returns NaN for blank or non-numeric, so callers can distinguish "absent". Everything
+// here is money or a percentage, hence two decimals, except for the count of redemptions.
+const num = (s: string, decimals = 2): number => parseNumber(s, decimals) ?? NaN;
 
 export function validatePromoForm(
   form: PromoFormState,
@@ -94,9 +96,8 @@ export function validatePromoForm(
     if (Number.isNaN(m) || m <= 0) errors.maxDiscount = 'Must be greater than 0';
   }
   if (form.maxRedemptions.trim() !== '') {
-    const m = num(form.maxRedemptions);
-    if (Number.isNaN(m) || !Number.isInteger(m) || m < 1)
-      errors.maxRedemptions = 'Whole number, 1 or more';
+    const m = num(form.maxRedemptions, 0);
+    if (Number.isNaN(m) || m < 1) errors.maxRedemptions = 'Whole number, 1 or more';
   }
   if (form.startsAt && form.endsAt && new Date(form.endsAt) <= new Date(form.startsAt)) {
     errors.endsAt = 'End must be after start';
@@ -106,7 +107,7 @@ export function validatePromoForm(
 }
 
 const optNum = (s: string): number | undefined =>
-  s.trim() === '' ? undefined : Number(s);
+  s.trim() === '' ? undefined : num(s);
 const optIso = (local: string): string | undefined =>
   local === '' ? undefined : new Date(local).toISOString();
 
@@ -115,7 +116,7 @@ export function buildCreateBody(form: PromoFormState): CreatePromoBody {
     code: form.code.trim(),
     description: form.description.trim() || undefined,
     discountType: form.discountType,
-    discountValue: Number(form.discountValue),
+    discountValue: num(form.discountValue),
     minOrderTotal: optNum(form.minOrderTotal),
     maxDiscount: optNum(form.maxDiscount),
     startsAt: optIso(form.startsAt),
@@ -130,16 +131,16 @@ export function buildCreateBody(form: PromoFormState): CreatePromoBody {
 export function buildUpdateBody(form: PromoFormState): UpdatePromoBody {
   return {
     description: form.description.trim(),
-    discountValue: Number(form.discountValue),
+    discountValue: num(form.discountValue),
     ...(form.minOrderTotal.trim() !== ''
-      ? { minOrderTotal: Number(form.minOrderTotal) }
+      ? { minOrderTotal: num(form.minOrderTotal) }
       : {}),
     ...(form.maxDiscount.trim() !== ''
-      ? { maxDiscount: Number(form.maxDiscount) }
+      ? { maxDiscount: num(form.maxDiscount) }
       : {}),
     ...(form.endsAt !== '' ? { endsAt: new Date(form.endsAt).toISOString() } : {}),
     ...(form.maxRedemptions.trim() !== ''
-      ? { maxRedemptions: Number(form.maxRedemptions) }
+      ? { maxRedemptions: num(form.maxRedemptions) }
       : {}),
     active: form.active,
   };

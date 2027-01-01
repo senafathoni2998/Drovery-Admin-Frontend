@@ -110,6 +110,32 @@ describe('FleetListPage', () => {
     });
   });
 
+  it('reads a comma as the decimal separator', async () => {
+    mockFetch.mockResolvedValue(page([]));
+    renderWithProviders(<FleetListPage />, { preloadedState: authedAdmin() });
+
+    fireEvent.click(await screen.findByRole('button', { name: /register aircraft/i }));
+    fireEvent.change(screen.getByLabelText(/serial/i), { target: { value: 'DRV-002' } });
+    fireEvent.change(screen.getByLabelText(/^model/i), { target: { value: 'Drovery X2' } });
+    fireEvent.change(screen.getByLabelText(/max payload/i), { target: { value: '4,5' } });
+    fireEvent.change(screen.getByLabelText(/range \(km\)/i), { target: { value: '18,5' } });
+    fireEvent.change(screen.getByLabelText(/home base latitude/i), { target: { value: '-6,9125' } });
+    fireEvent.change(screen.getByLabelText(/home base longitude/i), { target: { value: '107,611' } });
+    fireEvent.click(screen.getByRole('button', { name: /^register$/i }));
+
+    expect(mockFetch).toHaveBeenCalledWith('/admin/drones', {
+      method: 'POST',
+      body: {
+        serial: 'DRV-002',
+        model: 'Drovery X2',
+        maxPayloadKg: 4.5,
+        rangeKm: 18.5,
+        homeBaseLat: -6.9125,
+        homeBaseLng: 107.611,
+      },
+    });
+  });
+
   it('grounds an aircraft and returns it to service', async () => {
     mockFetch.mockResolvedValue(page([drone()]));
     renderWithProviders(<FleetListPage />, { preloadedState: authedAdmin() });

@@ -34,10 +34,11 @@ export const adminApi = {
       body: reason ? { reason } : {},
     }),
 
-  refund: (id: string, amount?: number) =>
+  // The amount is required here because the server refunds the full price without one.
+  refund: (id: string, amount: number) =>
     apiFetch<AdminRefundResponse>(`/admin/deliveries/${id}/refund`, {
       method: 'POST',
-      body: amount !== undefined ? { amount } : {},
+      body: { amount },
     }),
 
   issueCommand: (

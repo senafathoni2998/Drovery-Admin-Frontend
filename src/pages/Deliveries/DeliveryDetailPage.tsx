@@ -18,7 +18,6 @@ import {
   TableCell,
   TableHead,
   TableRow,
-  TextField,
   Typography,
 } from '@mui/material';
 import type { ReactNode } from 'react';
@@ -26,6 +25,7 @@ import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 
 import ConfirmDialog from '../../components/ConfirmDialog';
+import NumberField from '../../components/NumberField';
 import StatusChip from '../../components/StatusChip';
 import { adminApi } from '../../api/admin';
 import { deliveryActions } from '../../features/deliveries/deliveryActions';
@@ -37,6 +37,7 @@ import type {
   DroneCommandType,
 } from '../../models/enums';
 import { DELIVERY_FAILURE_REASONS, humanizeEnum } from '../../models/enums';
+import { parseNumber } from '../../utils/parseNumber';
 
 type DialogName = 'cancel' | 'fail' | 'refund' | 'command';
 
@@ -174,10 +175,11 @@ export default function DeliveryDetailPage() {
   const onFail = async () => {
     if (await failM.run(d.id, failReason)) refresh();
   };
+  const refund = parseNumber(refundAmount, 2);
+  const refundInvalid =
+    refund === null || refund <= 0 || refund > d.estimatedPrice;
   const onRefund = async () => {
-    const trimmed = refundAmount.trim();
-    const amt = trimmed === '' ? undefined : Number(trimmed);
-    if (await refundM.run(d.id, amt)) refresh();
+    if (refund !== null && (await refundM.run(d.id, refund))) refresh();
   };
   const onCommand = async () => {
     const body = cmdReason
@@ -185,12 +187,6 @@ export default function DeliveryDetailPage() {
       : { type: cmdType };
     if (await cmdM.run(d.id, body)) refresh();
   };
-
-  const refundTrimmed = refundAmount.trim();
-  const refundNum = Number(refundTrimmed);
-  const refundInvalid =
-    refundTrimmed !== '' &&
-    (Number.isNaN(refundNum) || refundNum <= 0 || refundNum > d.estimatedPrice);
 
   return (
     <Stack spacing={3}>
@@ -483,10 +479,10 @@ export default function DeliveryDetailPage() {
         onConfirm={onRefund}
         onClose={() => setDialog(null)}
       >
-        <TextField
+        <NumberField
           fullWidth
           size="small"
-          type="number"
+          decimals={2}
           label="Amount (USD)"
           value={refundAmount}
           onChange={(e) => setRefundAmount(e.target.value)}
