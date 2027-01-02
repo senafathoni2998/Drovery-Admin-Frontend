@@ -73,8 +73,18 @@ const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
-    // Local session teardown (used by the 401 handler — the token is already cleared/dead).
+    // The server refused the session (the 401 handler — the token is already cleared/dead).
     sessionExpired(state) {
+      clearToken();
+      // Not after signing out: a request that was still on its way can be refused then too.
+      if (state.status !== 'unauthenticated') {
+        state.error = 'Your session has expired. Please sign in again.';
+      }
+      state.user = null;
+      state.status = 'unauthenticated';
+    },
+    // Local session teardown.
+    signedOut(state) {
       clearToken();
       state.user = null;
       state.status = 'unauthenticated';
@@ -109,7 +119,7 @@ const authSlice = createSlice({
   },
 });
 
-export const { sessionExpired, clearError } = authSlice.actions;
+export const { sessionExpired, signedOut, clearError } = authSlice.actions;
 
 // Operator-initiated logout: best-effort server-side revoke of the refresh token (so a stolen
 // token can't be replayed), then tear down the local session. Always resolves — a failed
@@ -128,7 +138,7 @@ export const logout = createAsyncThunk<void, void>(
         // best-effort — clear the local session regardless
       }
     }
-    dispatch(sessionExpired());
+    dispatch(signedOut());
   },
 );
 
