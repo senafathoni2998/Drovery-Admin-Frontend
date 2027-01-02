@@ -49,6 +49,50 @@ function extractMessage(json: unknown, status: number): string {
   return `Request failed (${status})`;
 }
 
+// Without this a server that takes a request and never answers keeps the console waiting.
+const TIME_LIMIT_MS = 15_000;
+
+interface Answer {
+  ok: boolean;
+  status: number;
+  json: unknown;
+}
+
+/**
+ * Sends a request and reads the answer. Throws an ApiError with a sentence for people when there
+ * is none. That includes one that is not JSON: it comes from something in front of the server,
+ * like a proxy that cannot reach it.
+ *
+ * An action has no time limit, because it may be going through after all, and nobody should be
+ * told to just try that again. Reading, signing in and renewing the session can be repeated.
+ */
+async function send(
+  path: string,
+  { method = 'GET', body, query }: RequestOptions,
+  token?: string | null,
+): Promise<Answer> {
+  const canRepeat = method === 'GET' || path.startsWith('/auth/');
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  try {
+    const res = await fetch(buildUrl(path, query), {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: canRepeat ? AbortSignal.timeout(TIME_LIMIT_MS) : undefined,
+    });
+    return { ok: res.ok, status: res.status, json: await res.json() };
+  } catch {
+    throw new ApiError(
+      0,
+      canRepeat
+        ? "Couldn't reach the server. Check your connection, or try again in a moment."
+        : 'No answer from the server. Check whether this went through before you try again.',
+    );
+  }
+}
+
 // Single-flight refresh: a burst of concurrent 401s triggers exactly ONE /auth/refresh, and
 // every caller awaits the same result.
 let refreshInFlight: Promise<boolean> | null = null;
@@ -63,24 +107,21 @@ async function refreshSession(): Promise<boolean> {
   if (!refreshToken) return false;
 
   // No bearer — the refresh guard reads the token from the body (RefreshTokenDto).
-  const res = await fetch(buildUrl('/auth/refresh'), {
+  const { ok, status, json } = await send('/auth/refresh', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refreshToken }),
+    body: { refreshToken },
   });
-  // A proxy in front of the server answers with a web page when it cannot reach it.
-  const json: unknown = await res.json().catch(() => null);
 
   // Another tab was quicker to renew the session, or signed out: what is stored now counts.
   const stored = getRefreshToken();
   if (stored !== refreshToken) return stored !== null;
 
-  if (res.status === 401) return false;
+  if (status === 401) return false;
   const data = (
     json as ApiEnvelope<{ accessToken: string; refreshToken: string }> | null
   )?.data;
-  if (!res.ok || !data?.accessToken || !data?.refreshToken) {
-    throw new ApiError(res.status, extractMessage(json, res.status));
+  if (!ok || !data?.accessToken || !data?.refreshToken) {
+    throw new ApiError(status, extractMessage(json, status));
   }
   setTokens(data.accessToken, data.refreshToken); // rotation: store BOTH new tokens
   return true;
@@ -89,7 +130,7 @@ async function refreshSession(): Promise<boolean> {
 /**
  * Typed fetch against the backend. Adds the bearer token, sends/parses JSON, unwraps the
  * { success, data } success envelope, and throws an ApiError (with status + a readable
- * message) on any non-2xx.
+ * message) on any non-2xx, and with status 0 when there is no answer.
  *
  * On a 401 it transparently refreshes the session ONCE (via the stored refresh token) and
  * retries the request; only if the server refuses the refresh does it clear the session and fire
@@ -102,18 +143,10 @@ export async function apiFetch<T>(
   opts: RequestOptions = {},
   retry = false,
 ): Promise<T> {
-  const { method = 'GET', body, query } = opts;
   const token = getToken();
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (token) headers.Authorization = `Bearer ${token}`;
+  const { ok, status, json } = await send(path, opts, token);
 
-  const res = await fetch(buildUrl(path, query), {
-    method,
-    headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
-
-  if (res.status === 401 && !path.startsWith('/auth/')) {
+  if (status === 401 && !path.startsWith('/auth/')) {
     if (!retry && getRefreshToken()) {
       // Another request or another tab may have done that since this one was sent.
       const isRenewed = getToken() !== token;
@@ -131,11 +164,8 @@ export async function apiFetch<T>(
     throw new ApiError(401, 'Your session has expired — please sign in again.');
   }
 
-  const text = await res.text();
-  const json: unknown = text ? JSON.parse(text) : null;
-
-  if (!res.ok) {
-    throw new ApiError(res.status, extractMessage(json, res.status));
+  if (!ok) {
+    throw new ApiError(status, extractMessage(json, status));
   }
 
   return (json as ApiEnvelope<T>).data;
