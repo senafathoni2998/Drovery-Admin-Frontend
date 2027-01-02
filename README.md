@@ -35,9 +35,10 @@ npm test                    # vitest
 ## How it works
 
 - **Auth** — `POST /auth/login` → the access token is stored, then `GET /users/me` resolves the
-  profile (incl. `role`). The token rides every request as a bearer; a `401` anywhere clears it
-  and bounces to `/login`. The authoritative gate is always the backend `RolesGuard` — the UI
-  role only decides which nav to render.
+  profile (incl. `role`). The token rides every request as a bearer and is renewed after a `401`.
+  Only when the server refuses that does the console go back to `/login`; without a connection, or
+  on a `429` or `5xx`, the session stays. The authoritative gate is always the backend `RolesGuard`
+  — the UI role only decides which nav to render.
 - **API** — `src/api/client.ts` is a typed `fetch` wrapper that unwraps the `{ success, data }`
   success envelope and throws a readable `ApiError` (with status) on failure.
 - **State** — Redux Toolkit holds the auth session; server data is fetched per-page via the

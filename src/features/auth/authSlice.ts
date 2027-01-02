@@ -13,7 +13,8 @@ import type { CurrentUser, LoginResponse } from '../../models/auth';
 export type AuthStatus =
   | 'loading' // bootstrapping an existing token
   | 'authenticated'
-  | 'unauthenticated';
+  | 'unauthenticated'
+  | 'unreachable'; // a token is stored, but the server could not be asked about it
 
 interface AuthState {
   user: CurrentUser | null;
@@ -52,16 +53,19 @@ export const login = createAsyncThunk<
   }
 });
 
-// Bootstrap on app load when a token is present.
+// Bootstrap on app load when a token is present, and again when the server could not be reached.
+// Only the server's "no" ends the session. Without a connection, or with the server in trouble,
+// the tokens stay and the console offers to try again.
 export const loadCurrentUser = createAsyncThunk<
   CurrentUser,
   void,
-  { rejectValue: string }
+  { rejectValue: 'unauthenticated' | 'unreachable' }
 >('auth/loadCurrentUser', async (_, { rejectWithValue }) => {
   try {
     return await apiFetch<CurrentUser>('/users/me');
   } catch (e) {
-    return rejectWithValue(toMessage(e, 'Failed to restore session'));
+    const isRefused = e instanceof ApiError && e.status === 401;
+    return rejectWithValue(isRefused ? 'unauthenticated' : 'unreachable');
   }
 });
 
@@ -94,16 +98,13 @@ const authSlice = createSlice({
         state.status = 'unauthenticated';
         state.error = action.payload ?? 'Login failed';
       })
-      .addCase(loadCurrentUser.pending, (state) => {
-        state.status = 'loading';
-      })
       .addCase(loadCurrentUser.fulfilled, (state, action) => {
         state.user = action.payload;
         state.status = 'authenticated';
       })
-      .addCase(loadCurrentUser.rejected, (state) => {
+      .addCase(loadCurrentUser.rejected, (state, action) => {
         state.user = null;
-        state.status = 'unauthenticated';
+        state.status = action.payload ?? 'unreachable';
       });
   },
 });

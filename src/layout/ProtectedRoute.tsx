@@ -4,11 +4,13 @@ import { Navigate } from 'react-router';
 import { useAppDispatch, useAppSelector } from '../app/hooks';
 import { logout } from '../features/auth/authSlice';
 import AppLayout from './AppLayout';
+import Unreachable from './Unreachable';
 
 /**
  * Route guard for the whole console. While a stored session is being restored it shows a
- * spinner; an unauthenticated visitor is bounced to /login; a logged-in but non-staff user
- * (role USER) is shown a no-access screen. Otherwise it renders the app shell (with Outlet).
+ * spinner, and when the server cannot be reached a way to try again; an unauthenticated
+ * visitor is bounced to /login; a logged-in but non-staff user (role USER) is shown a
+ * no-access screen. Otherwise it renders the app shell (with Outlet).
  */
 export default function ProtectedRoute() {
   const dispatch = useAppDispatch();
@@ -26,6 +28,10 @@ export default function ProtectedRoute() {
         <CircularProgress />
       </Box>
     );
+  }
+
+  if (status === 'unreachable') {
+    return <Unreachable />;
   }
 
   if (status === 'unauthenticated' || !user) {

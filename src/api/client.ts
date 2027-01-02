@@ -50,31 +50,40 @@ function extractMessage(json: unknown, status: number): string {
 }
 
 // Single-flight refresh: a burst of concurrent 401s triggers exactly ONE /auth/refresh, and
-// every caller awaits the same result. Resolves true when the rotated tokens were persisted.
+// every caller awaits the same result.
 let refreshInFlight: Promise<boolean> | null = null;
 
+/**
+ * Swaps the stored tokens for new ones. False when the session is over: the server refused it,
+ * or it was signed out meanwhile. Anything else that goes wrong (no connection, 429, 5xx)
+ * throws, because it says nothing about the session. The tokens stay, for the next request.
+ */
 async function refreshSession(): Promise<boolean> {
   const refreshToken = getRefreshToken();
   if (!refreshToken) return false;
-  try {
-    // No bearer — the refresh guard reads the token from the body (RefreshTokenDto).
-    const res = await fetch(buildUrl('/auth/refresh'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken }),
-    });
-    if (!res.ok) return false;
-    const text = await res.text();
-    const json: unknown = text ? JSON.parse(text) : null;
-    const data = (
-      json as ApiEnvelope<{ accessToken: string; refreshToken: string }>
-    )?.data;
-    if (!data?.accessToken || !data?.refreshToken) return false;
-    setTokens(data.accessToken, data.refreshToken); // rotation: store BOTH new tokens
-    return true;
-  } catch {
-    return false;
+
+  // No bearer — the refresh guard reads the token from the body (RefreshTokenDto).
+  const res = await fetch(buildUrl('/auth/refresh'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refreshToken }),
+  });
+  // A proxy in front of the server answers with a web page when it cannot reach it.
+  const json: unknown = await res.json().catch(() => null);
+
+  // Another tab was quicker to renew the session, or signed out: what is stored now counts.
+  const stored = getRefreshToken();
+  if (stored !== refreshToken) return stored !== null;
+
+  if (res.status === 401) return false;
+  const data = (
+    json as ApiEnvelope<{ accessToken: string; refreshToken: string }> | null
+  )?.data;
+  if (!res.ok || !data?.accessToken || !data?.refreshToken) {
+    throw new ApiError(res.status, extractMessage(json, res.status));
   }
+  setTokens(data.accessToken, data.refreshToken); // rotation: store BOTH new tokens
+  return true;
 }
 
 /**
@@ -83,8 +92,8 @@ async function refreshSession(): Promise<boolean> {
  * message) on any non-2xx.
  *
  * On a 401 it transparently refreshes the session ONCE (via the stored refresh token) and
- * retries the request; only if the refresh itself fails does it clear the session and fire the
- * global unauthorized handler. `retry` is internal — set on the post-refresh re-attempt so a
+ * retries the request; only if the server refuses the refresh does it clear the session and fire
+ * the global unauthorized handler. `retry` is internal — set on the post-refresh re-attempt so a
  * still-401 response can't loop.
  */
 export async function apiFetch<T>(
@@ -105,16 +114,19 @@ export async function apiFetch<T>(
 
   if (res.status === 401) {
     // A 401 on an /auth/* route (login/refresh/logout) is terminal — don't try to refresh it.
-    // Otherwise refresh once and retry; only a failed refresh ends the session.
+    // Otherwise refresh once and retry; only a refused refresh ends the session.
     const isAuthRoute = path.startsWith('/auth/');
     if (!retry && !isAuthRoute && getRefreshToken()) {
-      if (!refreshInFlight) {
+      // Another request or another tab may have done that since this one was sent.
+      const isRenewed = getToken() !== token;
+      if (!isRenewed && !refreshInFlight) {
         refreshInFlight = refreshSession().finally(() => {
           refreshInFlight = null;
         });
       }
-      const refreshed = await refreshInFlight;
-      if (refreshed) return apiFetch<T>(path, opts, true);
+      if (isRenewed || (await refreshInFlight)) {
+        return apiFetch<T>(path, opts, true);
+      }
     }
     clearToken();
     unauthorizedHandler?.();
