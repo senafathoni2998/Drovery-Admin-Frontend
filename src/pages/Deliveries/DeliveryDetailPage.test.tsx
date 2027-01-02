@@ -202,3 +202,39 @@ describe('DeliveryDetailPage — refund', () => {
     },
   );
 });
+
+describe('DeliveryDetailPage — proof of delivery', () => {
+  const proof = {
+    id: 'pod1',
+    deliveryId: 'd1',
+    photoUrl: 'data:image/jpeg;base64,AAAA',
+    recipientName: 'Budi Santoso',
+    lat: -6.2297,
+    lng: 106.8295,
+    notes: null,
+    capturedAt: '2026-06-01T10:00:00.000Z',
+  };
+  const photo = () => screen.queryByRole('img', { name: 'Proof of delivery' });
+
+  it('shows the photo', async () => {
+    mockDelivery(fx.delivery({ status: 'DELIVERED', proofOfDelivery: proof }));
+    renderDetail();
+
+    expect(await screen.findByText('Proof of delivery')).toBeInTheDocument();
+    expect(photo()).toHaveAttribute('src', proof.photoUrl);
+    expect(screen.queryByText('None yet')).not.toBeInTheDocument();
+  });
+
+  it('says so when there is no photo', async () => {
+    mockDelivery(
+      fx.delivery({
+        status: 'DELIVERED',
+        proofOfDelivery: { ...proof, photoUrl: null },
+      }),
+    );
+    renderDetail();
+
+    expect(await screen.findByText('None yet')).toBeInTheDocument();
+    expect(photo()).not.toBeInTheDocument();
+  });
+});
