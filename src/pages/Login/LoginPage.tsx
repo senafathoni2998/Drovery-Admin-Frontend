@@ -21,7 +21,11 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  if (status === 'authenticated') return <Navigate to="/" replace />;
+  // Also while the server cannot be asked about a stored session: the console says so, and
+  // signing in here would only throw that session away.
+  if (status === 'authenticated' || status === 'unreachable') {
+    return <Navigate to="/" replace />;
+  }
 
   const submitting = status === 'loading';
 

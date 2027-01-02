@@ -59,6 +59,15 @@ describe('apiFetch, when the access token has run out', () => {
     expect(onSessionEnded).toHaveBeenCalledTimes(1);
   });
 
+  it('repeats a request once, not over and over', async () => {
+    const data = { accessToken: 'refused too', refreshToken: 'refresh-2' };
+    renew.mockReturnValueOnce(json({ data })).mockImplementation(renewed);
+
+    await expect(apiFetch('/users')).rejects.toMatchObject({ status: 401 });
+
+    expect(renew).toHaveBeenCalledTimes(1);
+  });
+
   // Only the server's "no" (401) ends a session. These say nothing about it.
   it.each([429, 500, 502])(
     'keeps the session when the server answers with %i, and tries again later',
