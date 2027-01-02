@@ -94,7 +94,8 @@ async function refreshSession(): Promise<boolean> {
  * On a 401 it transparently refreshes the session ONCE (via the stored refresh token) and
  * retries the request; only if the server refuses the refresh does it clear the session and fire
  * the global unauthorized handler. `retry` is internal — set on the post-refresh re-attempt so a
- * still-401 response can't loop.
+ * still-401 response can't loop. A 401 on an /auth/* route is about that request and not about the
+ * session, such as a wrong password on login, so it is an error like any other.
  */
 export async function apiFetch<T>(
   path: string,
@@ -112,11 +113,8 @@ export async function apiFetch<T>(
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
 
-  if (res.status === 401) {
-    // A 401 on an /auth/* route (login/refresh/logout) is terminal — don't try to refresh it.
-    // Otherwise refresh once and retry; only a refused refresh ends the session.
-    const isAuthRoute = path.startsWith('/auth/');
-    if (!retry && !isAuthRoute && getRefreshToken()) {
+  if (res.status === 401 && !path.startsWith('/auth/')) {
+    if (!retry && getRefreshToken()) {
       // Another request or another tab may have done that since this one was sent.
       const isRenewed = getToken() !== token;
       if (!isRenewed && !refreshInFlight) {
