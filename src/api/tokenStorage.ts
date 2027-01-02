@@ -1,6 +1,6 @@
 // Access + refresh token persistence (localStorage so a page reload survives a session). The
 // console now wires the backend's refresh-token rotation: a 401 transparently refreshes via the
-// stored refresh token (see api/client.ts), and only a FAILED refresh bounces to /login.
+// stored refresh token (see api/client.ts), and only a REFUSED refresh bounces to /login.
 const KEY = 'drovery_admin_token';
 const REFRESH_KEY = 'drovery_admin_refresh_token';
 

@@ -13,7 +13,7 @@ export default function App() {
   const dispatch = useAppDispatch();
 
   useEffect(() => {
-    // A 401 whose refresh ALSO failed (api/client) means the session is truly dead — tear it
+    // A 401 whose refresh was refused too (api/client) means the session is truly dead — tear it
     // down locally (the token is already cleared) so ProtectedRoute bounces to /login. No
     // server round-trip here; the operator-initiated logout button revokes server-side.
     setUnauthorizedHandler(() => {
