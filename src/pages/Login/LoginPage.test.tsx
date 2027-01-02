@@ -1,6 +1,8 @@
 import { screen } from '@testing-library/react';
+import { Route, Routes } from 'react-router';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
+import ProtectedRoute from '../../layout/ProtectedRoute';
 import { renderWithProviders, authedAdmin } from '../../test/renderWithProviders';
 import LoginPage from './LoginPage';
 
@@ -56,5 +58,22 @@ describe('LoginPage', () => {
     // (and its Sign in button) is never rendered.
     expect(screen.queryByRole('button', { name: /Sign in/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: /Email/i })).not.toBeInTheDocument();
+  });
+
+  it('does not ask to sign in while the server cannot be asked about a stored session', () => {
+    renderWithProviders(
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/" element={<ProtectedRoute />} />
+      </Routes>,
+      {
+        preloadedState: {
+          auth: { user: null, status: 'unreachable', error: null },
+        },
+        initialEntries: ['/login'],
+      },
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/still signed in/i);
   });
 });
