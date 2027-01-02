@@ -2,7 +2,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { clearToken, getRefreshToken, setTokens } from '../../api/tokenStorage';
-import authReducer, { loadCurrentUser } from './authSlice';
+import authReducer, { loadCurrentUser, login } from './authSlice';
 
 const answer = (status: number, body: unknown = { message: 'x' }) => () =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -13,10 +13,14 @@ afterEach(() => {
   clearToken();
 });
 
+const storeWith = (fetchMock: () => Promise<Response>) => {
+  vi.stubGlobal('fetch', vi.fn(fetchMock));
+  return configureStore({ reducer: { auth: authReducer } });
+};
+
 /** Opens the console with a stored session. */
 async function open(fetchMock: () => Promise<Response>) {
-  vi.stubGlobal('fetch', vi.fn(fetchMock));
-  const store = configureStore({ reducer: { auth: authReducer } });
+  const store = storeWith(fetchMock);
   await store.dispatch(loadCurrentUser());
   return store.getState().auth;
 }
@@ -46,5 +50,19 @@ describe('loadCurrentUser', () => {
       status: 'unreachable',
     });
     expect(getRefreshToken()).toBe('refresh');
+  });
+});
+
+describe('login', () => {
+  it('says why the server refused', async () => {
+    const message = 'Invalid email or password';
+    const store = storeWith(answer(401, { message }));
+
+    await store.dispatch(login({ email: 'a@b.test', password: 'wrong' }));
+
+    expect(store.getState().auth).toMatchObject({
+      status: 'unauthenticated',
+      error: message,
+    });
   });
 });
