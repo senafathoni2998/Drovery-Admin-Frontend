@@ -293,19 +293,23 @@ export default function DeliveryDetailPage() {
 
         {d.proofOfDelivery && (
           <SectionCard title="Proof of delivery">
-            <Box
-              component="img"
-              src={d.proofOfDelivery.photoUrl}
-              alt="Proof of delivery"
-              sx={{
-                width: '100%',
-                maxHeight: 220,
-                objectFit: 'cover',
-                borderRadius: 1,
-                mb: 1,
-                bgcolor: 'action.hover',
-              }}
-            />
+            {d.proofOfDelivery.photoUrl ? (
+              <Box
+                component="img"
+                src={d.proofOfDelivery.photoUrl}
+                alt="Proof of delivery"
+                sx={{
+                  width: '100%',
+                  maxHeight: 220,
+                  objectFit: 'cover',
+                  borderRadius: 1,
+                  mb: 1,
+                  bgcolor: 'action.hover',
+                }}
+              />
+            ) : (
+              <Field label="Photo" value="None yet" />
+            )}
             <Field
               label="Recipient"
               value={d.proofOfDelivery.recipientName ?? '—'}
